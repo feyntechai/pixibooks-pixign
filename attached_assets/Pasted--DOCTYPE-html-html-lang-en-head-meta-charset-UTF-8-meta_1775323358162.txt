@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canva Style Image Cropping</title>
+    <style>
+        /* Base Styles & Reset */
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #e2e4e9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Workspace & Canvas Simulator */
+        .workspace {
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 { margin: 0 0 10px 0; font-size: 24px; }
+        .header p { margin: 0; color: #666; font-size: 14px; }
+
+        .page-document {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 800px;
+            min-height: 900px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 60px;
+            position: relative;
+            /* CRITICAL: No overflow hidden here, so the adjust shadow can cover the whole screen */
+        }
+
+        /* The Collage Grid Layout */
+        .collage {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-auto-rows: 120px;
+            gap: 16px;
+        }
+
+        /* Various Slot Sizes for the collage */
+        .slot-large { grid-column: span 8; grid-row: span 4; }
+        .slot-tall { grid-column: span 4; grid-row: span 4; }
+        .slot-wide { grid-column: span 8; grid-row: span 2; }
+        .slot-small { grid-column: span 4; grid-row: span 2; }
+
+        /* The Core Slot Mechanic */
+        .slot {
+            position: relative;
+            background-color: #f0f0f0;
+            border-radius: 8px; /* Slightly rounded for modern look */
+            cursor: pointer;
+            overflow: hidden; /* Normal State: Clipped */
+            transition: transform 0.2s, box-shadow 0.2s;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Let JS handle touch dragging */
+        }
+
+        .slot:hover:not(.is-adjusting) {
+            transform: scale(1.01);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        /* The Image inside the slot */
+        .slot img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0; /* Important for scaling math */
+            will-change: transform;
+            pointer-events: none; /* The slot catches the events */
+            z-index: 1;
+        }
+
+        /* --- ADJUST MODE MAGIG --- */
+        
+        .slot.is-adjusting {
+            overflow: visible; /* Break free from clipping */
+            z-index: 1000; /* Jump above everything else on the page */
+            cursor: grab;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        .slot.is-adjusting:active {
+            cursor: grabbing;
+        }
+
+        /* The Mask Overlay (dimmer + border + grid) */
+        .adjust-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* The magic trick: A massive shadow that acts as a dimming layer for the whole screen outside this exact box */
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.75);
+            border: 2px solid white;
+            z-index: 10; /* Above the image */
+            pointer-events: none; /* Clicks pass right through to the slot */
+            border-radius: inherit; /* Match slot corners */
+        }
+
+        .slot.is-adjusting .adjust-overlay {
+            display: block;
+        }
+
+        /* Rule of Thirds Grid Lines */
+        .grid-lines {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(to right, transparent 33.33%, rgba(255,255,255,0.6) 33.33%, rgba(255,255,255,0.6) 33.5%, transparent 33.5%, transparent 66.66%, rgba(255,255,255,0.6) 66.66%, rgba(255,255,255,0.6) 66.8%, transparent 66.8%),
+                linear-gradient(to bottom, transparent 33.33%, rgba(255,255,255,0.6) 33.33%, rgba(255,255,255,0.6) 33.5%, transparent 33.5%, transparent 66.66%, rgba(255,255,255,0.6) 66.66%, rgba(255,255,255,0.6) 66.8%, transparent 66.8%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        
+        /* Show grid lines when dragging or zooming */
+        .slot.is-adjusting.is-interacting .grid-lines {
+            opacity: 1;
+        }
+
+        /* Toolbar UI */
+        .toolbar {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 10001; /* Above the dimmed background */
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .toolbar.hidden {
+            opacity: 0;
+            transform: translate(-50%, 30px);
+            pointer-events: none;
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toolbar-group span {
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+        }
+
+        input[type="range"] {
+            accent-color: #6366f1;
+            width: 120px;
+        }
+
+        button {
+            background: none;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: background 0.2s;
+        }
+
+        .btn-cancel { color: #666; }
+        .btn-cancel:hover { background: #f0f0f0; }
+        
+        .btn-done { 
+            background: #6366f1; 
+            color: white; 
+        }
+        .btn-done:hover { background: #4f46e5; }
+        
+        .divider {
+            width: 1px;
+            height: 24px;
+            background: #e0e0e0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="workspace">
+        <div class="header">
+            <h1>Employee Handbook &middot; Photo Spread</h1>
+            <p>Click any photo to adjust its crop. Drag to pan, scroll/pinch to zoom.</p>
+        </div>
+
+        <!-- The White Page -->
+        <div class="page-document" id="document-body">
+            
+            <div class="collage">
+                <!-- Slot 1 -->
+                <div class="slot slot-large">
+                    <img crossorigin="anonymous" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80" alt="Team">
+                </div>
+                
+                <!-- Slot 2 -->
+                <div class="slot slot-tall">
+                    <img crossorigin="anonymous" src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80" alt="Discussion">
+                </div>
+
+                <!-- Slot 3 -->
+                <div class="slot slot-small">
+                    <img crossorigin="anonymous" src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=800&q=80" alt="Meeting">
+                </div>
+
+                <!-- Slot 4 -->
+                <div class="slot slot-wide">
+                    <img crossorigin="anonymous" src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80" alt="Presentation">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Floating Adjust Toolbar -->
+    <div class="toolbar hidden" id="toolbar">
+        <button class="btn-cancel" id="btn-cancel">Cancel</button>
+        <div class="divider"></div>
+        <div class="toolbar-group">
+            <span id="zoom-icon">
+                <!-- SVG Zoom Icon -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+            </span>
+            <input type="range" id="zoom-slider" min="1" max="3" step="0.01" value="1">
+        </div>
+        <div class="divider"></div>
+        <button class="btn-done" id="btn-done">Done</button>
+    </div>
+
+    <script>
+        const slots = document.querySelectorAll('.slot');
+        const toolbar = document.getElementById('toolbar');
+        const zoomSlider = document.getElementById('zoom-slider');
+        
+        let activeSlot = null;
+        let isDragging = false;
+        
+        // Pointer state
+        let startX, startY;
+        let initImgX, initImgY;
+
+        // --- Initialization ---
+
+        // Calculate and apply the "cover" sizing for an image
+        function setupImage(slot, img) {
+            const slotRect = slot.getBoundingClientRect();
+            const imgW = img.naturalWidth || 1000;
+            const imgH = img.naturalHeight || 1000;
+
+            const scaleX = slotRect.width / imgW;
+            const scaleY = slotRect.height / imgH;
+            
+            // minScale ensures the image always covers the entire slot without leaving empty gaps
+            const minScale = Math.max(scaleX, scaleY);
+
+            // Default to perfectly centered
+            const initialX = (slotRect.width - imgW * minScale) / 2;
+            const initialY = (slotRect.height - imgH * minScale) / 2;
+
+            img._state = {
+                imgW, imgH,
+                minScale,
+                scale: minScale,
+                x: initialX,
+                y: initialY
+            };
+            
+            applyTransform(img);
+        }
+
+        // Initialize all slots when their images load
+        slots.forEach(slot => {
+            const img = slot.querySelector('img');
+            
+            // Add the overlay element required for the "dimmer" and "grid" effect
+            const overlay = document.createElement('div');
+            overlay.className = 'adjust-overlay';
+            overlay.innerHTML = '<div class="grid-lines"></div>';
+            slot.appendChild(overlay);
+
+            if (img.complete) {
+                setupImage(slot, img);
+            } else {
+                img.onload = () => setupImage(slot, img);
+            }
+
+            // Click to Enter Adjust Mode
+            slot.addEventListener('click', (e) => {
+                if (!slot.classList.contains('is-adjusting')) {
+                    enterAdjustMode(slot);
+                }
+            });
+
+            // Interaction Events
+            slot.addEventListener('pointerdown', onPointerDown);
+            slot.addEventListener('wheel', onWheel, { passive: false });
+        });
+
+        // --- Adjust Mode Lifecycle ---
+
+        function enterAdjustMode(slot) {
+            if (activeSlot && activeSlot !== slot) exitAdjustMode();
+            
+            activeSlot = slot;
+            slot.classList.add('is-adjusting');
+            toolbar.classList.remove('hidden');
+
+            const img = slot.querySelector('img');
+            
+            // Backup current state so we can restore if user clicks "Cancel"
+            img._backupState = { ...img._state };
+
+            // Setup Slider bounds based on the specific image scale
+            zoomSlider.min = img._state.minScale;
+            zoomSlider.max = img._state.minScale * 3; // allow 300% zoom limit
+            zoomSlider.value = img._state.scale;
+        }
+
+        function exitAdjustMode() {
+            if (!activeSlot) return;
+            activeSlot.classList.remove('is-adjusting');
+            activeSlot.classList.remove('is-interacting');
+            toolbar.classList.add('hidden');
+            activeSlot = null;
+        }
+
+        // --- Core Math & Constraints ---
+
+        // Clamps X and Y so the image bounds never fall inside the slot bounds
+        function clampImage(slot, img) {
+            const state = img._state;
+            const slotRect = slot.getBoundingClientRect();
+
+            const scaledW = state.imgW * state.scale;
+            const scaledH = state.imgH * state.scale;
+
+            // Maximum allowed bounds (X, Y cannot be > 0 because origin is top-left)
+            const maxX = 0;
+            const maxY = 0;
+            
+            // Minimum allowed bounds (Slot width minus Scaled Image Width)
+            const minX = slotRect.width - scaledW;
+            const minY = slotRect.height - scaledH;
+
+            state.x = Math.max(minX, Math.min(maxX, state.x));
+            state.y = Math.max(minY, Math.min(maxY, state.y));
+        }
+
+        function applyTransform(img) {
+            if (!img._state) return;
+            img.style.transform = `translate(${img._state.x}px, ${img._state.y}px) scale(${img._state.scale})`;
+        }
+
+        // --- Interaction Handlers ---
+
+        function onPointerDown(e) {
+            const slot = e.currentTarget;
+            if (slot !== activeSlot) return; 
+
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            
+            const img = slot.querySelector('img');
+            initImgX = img._state.x;
+            initImgY = img._state.y;
+            
+            slot.setPointerCapture(e.pointerId);
+            slot.classList.add('is-interacting');
+            e.preventDefault();
+        }
+
+        // Attach global pointer move to the window to ensure dragging continues if mouse leaves the slot quickly
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging || !activeSlot) return;
+
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            const img = activeSlot.querySelector('img');
+            img._state.x = initImgX + dx;
+            img._state.y = initImgY + dy;
+
+            clampImage(activeSlot, img);
+            applyTransform(img);
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (isDragging && activeSlot) {
+                isDragging = false;
+                activeSlot.classList.remove('is-interacting');
+                activeSlot.releasePointerCapture(e.pointerId);
+            }
+        });
+
+        // Zoom via mouse wheel or trackpad pinch
+        function onWheel(e) {
+            const slot = e.currentTarget;
+            if (slot !== activeSlot) return;
+            e.preventDefault();
+
+            slot.classList.add('is-interacting');
+            clearTimeout(slot._wheelTimeout);
+            slot._wheelTimeout = setTimeout(() => slot.classList.remove('is-interacting'), 200);
+
+            const img = slot.querySelector('img');
+            const state = img._state;
+
+            // Find mouse coordinate relative to slot top-left
+            const rect = slot.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+
+            const zoomIntensity = 0.005;
+            let zoomFactor = 1 - (e.deltaY * zoomIntensity);
+
+            let newScale = state.scale * zoomFactor;
+            newScale = Math.max(state.minScale, Math.min(state.minScale * 3, newScale));
+
+            // Advanced Math: Zoom towards the pointer location instead of top-left origin
+            const imgX = (mx - state.x) / state.scale;
+            const imgY = (my - state.y) / state.scale;
+
+            state.x = mx - imgX * newScale;
+            state.y = my - imgY * newScale;
+            state.scale = newScale;
+
+            clampImage(slot, img);
+            applyTransform(img);
+
+            // Sync toolbar slider
+            zoomSlider.value = state.scale;
+        }
+
+        // --- Toolbar & Document Listeners ---
+
+        document.getElementById('btn-done').addEventListener('click', (e) => {
+            e.stopPropagation();
+            exitAdjustMode();
+        });
+
+        document.getElementById('btn-cancel').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (activeSlot) {
+                const img = activeSlot.querySelector('img');
+                // Revert to backed up state
+                Object.assign(img._state, img._backupState);
+                applyTransform(img);
+            }
+            exitAdjustMode();
+        });
+
+        zoomSlider.addEventListener('input', (e) => {
+            if (!activeSlot) return;
+            activeSlot.classList.add('is-interacting');
+            
+            const img = activeSlot.querySelector('img');
+            const state = img._state;
+            const newScale = parseFloat(e.target.value);
+
+            // Center-based zoom for slider
+            const slotRect = activeSlot.getBoundingClientRect();
+            const mx = slotRect.width / 2;
+            const my = slotRect.height / 2;
+
+            const imgX = (mx - state.x) / state.scale;
+            const imgY = (my - state.y) / state.scale;
+
+            state.x = mx - imgX * newScale;
+            state.y = my - imgY * newScale;
+            state.scale = newScale;
+
+            clampImage(activeSlot, img);
+            applyTransform(img);
+        });
+        
+        zoomSlider.addEventListener('change', () => {
+            if (activeSlot) activeSlot.classList.remove('is-interacting');
+        });
+
+        // Click outside to confirm and close
+        document.addEventListener('pointerdown', (e) => {
+            if (activeSlot) {
+                const isClickInsideSlot = activeSlot.contains(e.target);
+                const isClickInsideToolbar = toolbar.contains(e.target);
+                
+                if (!isClickInsideSlot && !isClickInsideToolbar) {
+                    exitAdjustMode();
+                }
+            }
+        });
+
+        // Handle Window Resizing - Recalculates aspect ratios to prevent breakages
+        const resizeObserver = new ResizeObserver(entries => {
+            for (let entry of entries) {
+                const slot = entry.target;
+                const img = slot.querySelector('img');
+                if (!img || !img._state) continue;
+
+                const slotW = entry.contentRect.width;
+                const slotH = entry.contentRect.height;
+                
+                const scaleX = slotW / img._state.imgW;
+                const scaleY = slotH / img._state.imgH;
+                const newMinScale = Math.max(scaleX, scaleY);
+                
+                img._state.minScale = newMinScale;
+
+                // Push scale up if window grew, forcing a lower boundary constraint
+                if (img._state.scale < newMinScale) {
+                    img._state.scale = newMinScale;
+                }
+                
+                clampImage(slot, img);
+                applyTransform(img);
+            }
+        });
+        slots.forEach(s => resizeObserver.observe(s));
+
+    </script>
+</body>
+</html>

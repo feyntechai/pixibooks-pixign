@@ -1,0 +1,56 @@
+app = "pixibooks-pixign"
+primary_region = "bom"
+
+[build]
+  # Publishable Supabase keys are baked into the client bundle at build time.
+  # They are NOT secrets — Supabase publishable keys are designed to be public.
+  # Server-side secrets (SUPABASE_SECRET_KEY, DATABASE_URL, APP_SECRET, etc.)
+  # are set with `fly secrets set` and read at runtime.
+  [build.args]
+  NEXT_PUBLIC_SUPABASE_URL = "https://fvauphjycnbhunvtqzij.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wIXRNfqBr5-kxa0y062xDw_aRK4bYcC"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"      # sleep idle machines (saves $)
+  auto_start_machines = true       # wake on incoming request
+  min_machines_running = 1         # always keep 1 warm — no cold starts
+  processes = ["app"]
+
+  # Scale-out: when one machine reaches `soft_limit` concurrent requests,
+  # Fly starts another (up to the count set by `fly scale count <max>`).
+  # New requests get rejected with 503 once a machine hits `hard_limit`.
+  # Photo upload + PDF gen + lazy thumb generation are CPU/memory-heavy,
+  # so keep these conservative even on the 2GB machine below.
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 30
+    hard_limit = 60
+
+[[http_service.checks]]
+  method = "GET"
+  path = "/api/health"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "20s"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  # Bumped from 1024 -> 2048 in 2026-05 to give sharp's HEIC conversion +
+  # photo-thumb resize + @react-pdf/renderer headroom under burst load.
+  # The photo proxy lazy-generates 1024px thumbs on cache miss; with 60+
+  # photos opening a book in parallel, sharp can transiently hold ~50-100MB
+  # per resize. The route caps in-process generation to 3 concurrent, so
+  # peak resize-only RSS stays under ~300MB — but combined with PDF gen
+  # and HEIC fallback the 1024MB ceiling was tight enough to OOM the box.
+  #
+  # Also: run `fly scale count <N>` (recommend N>=2) to ensure the
+  # `auto_stop_machines` + `min_machines_running=1` doesn't bottleneck a
+  # single machine when usage grows. fly.toml can't set the count.
+  memory_mb = 2048
+
+# When new migrations land, uncomment to apply them automatically before machines flip.
+# [deploy]
+#   release_command = "npx tsx scripts/migrate.mts"

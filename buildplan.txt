@@ -1,0 +1,925 @@
+PIXIBOOKS — COMPLETE BUILD PLAN
+v1.0 Final · 30 March 2026
+BLOCK 0 — DESIGN TOKENS (globals.css)
+css
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* BRAND PALETTE — STRICT 3 COLORS ONLY */
+    --cream:  30 43% 96%;   /* #F8F3EE — 85% all surfaces      */
+    --brown:   0 17% 20%;   /* #3E2F2F — 10% text/buttons      */
+    --blush:   0 37% 75%;   /* #D8A7A7 —  5% micro accent ONLY */
+
+    /* TYPOGRAPHY TINTS — not brand colors */
+    --text-body-color:  hsl(0 10% 38%);    /* #6B5B5B body copy  */
+    --text-on-dark:     hsl(var(--cream)); /* on brown bg        */
+
+    /* SURFACES */
+    --surface-base:   hsl(var(--cream));
+    --surface-dark:   hsl(var(--brown));
+    --surface-card:   hsl(0 0% 100%);
+    --border-color:   hsl(30 20% 88%);     /* #E8E0D8            */
+
+    /* FONTS */
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans:  'DM Sans', system-ui, sans-serif;
+
+    /* TYPE SCALE — fluid clamp */
+    --text-display: clamp(2.5rem, 6vw, 4.5rem);   /* 40→72px */
+    --text-h1:      clamp(2rem,   4vw, 3rem);      /* 32→48px */
+    --text-h2:      clamp(1.5rem, 3vw, 2.25rem);   /* 24→36px */
+    --text-h3:      clamp(1.1rem, 2vw, 1.5rem);    /* 18→24px */
+    --text-body:    1rem;                           /* 16px    */
+    --text-sm:      0.875rem;                       /* 14px    */
+    --text-label:   0.6875rem;                      /* 11px    */
+
+    /* LINE HEIGHT */
+    --leading-tight:  1.15;
+    --leading-normal: 1.6;    /* Rashi spec */
+    --leading-loose:  1.8;
+
+    /* LETTER SPACING */
+    --tracking-tight:   -0.02em;
+    --tracking-wide:     0.08em;
+    --tracking-widest:   0.15em;
+
+    /* SPACING — 8pt grid */
+    --sp-1: 0.25rem;   --sp-2: 0.5rem;    --sp-3: 0.75rem;
+    --sp-4: 1rem;      --sp-6: 1.5rem;    --sp-8: 2rem;
+    --sp-12: 3rem;     --sp-16: 4rem;     --sp-24: 6rem;
+
+    /* LAYOUT */
+    --section-py:    clamp(4rem, 8vw, 6rem);
+    --container-max: 72rem;
+    --container-px:  clamp(1rem, 5vw, 1.5rem);
+
+    /* RADIUS */
+    --radius-none: 0px;
+    --radius-sm:   4px;
+    --radius-pill: 999px;
+
+    /* SHADOWS */
+    --shadow-book: 0 8px 40px hsl(var(--brown) / 0.10);
+    --shadow-card: 0 2px 12px hsl(var(--brown) / 0.06);
+
+    /* TRANSITIONS */
+    --ease-default: 0.2s ease;
+    --ease-enter:   0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Z-INDEX */
+    --z-navbar: 200;  --z-modal: 300;  --z-toast: 400;
+  }
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body { background: var(--surface-base); color: hsl(var(--brown)); font-family: var(--font-sans); font-size: var(--text-body); line-height: var(--leading-normal); }
+  h1, h2, h3, h4 { font-family: var(--font-serif); line-height: var(--leading-tight); color: hsl(var(--brown)); letter-spacing: var(--tracking-tight); }
+  p { color: var(--text-body-color); line-height: var(--leading-normal); }
+  em { font-style: italic; color: hsl(var(--blush)); font-family: var(--font-serif); }
+}
+BLOCK 1 — COMPONENT RULES
+text
+CONTAINER:     max-w-[72rem] mx-auto px-[clamp(1rem,5vw,1.5rem)]
+SECTION:       py-[clamp(4rem,8vw,6rem)]  ← every section uses this
+
+BTN PRIMARY:   bg-[#3E2F2F] text-[#F8F3EE]
+               font-sans font-semibold text-[11px] tracking-[0.08em] uppercase
+               px-8 py-3.5 rounded-none
+               hover:opacity-85 transition-opacity duration-200
+
+BTN GHOST:     bg-transparent text-[#3E2F2F] border border-[#3E2F2F]
+               same font/size/padding as primary
+               hover:bg-[#3E2F2F] hover:text-[#F8F3EE]
+
+EYEBROW:       font-sans font-medium text-[11px] tracking-[0.15em] uppercase
+               text-[#6B5B5B] on cream bg
+               text-[#F8F3EE]/60 on brown bg
+
+CARD:          bg-white border border-[#E8E0D8] rounded-[4px]
+               p-8 desktop / p-6 mobile
+               shadow-card on hover only
+
+DIVIDER:       border-t border-[#E8E0D8]
+
+BADGE:         bg-[#D8A7A7]/20 text-[#3E2F2F]
+               font-sans font-medium text-[11px] tracking-[0.15em] uppercase
+               px-3 py-1 rounded-full
+               ← ONLY used for "MOST LOVED" on pricing card
+
+TICKER ITEM:   font-sans text-[11px] tracking-[0.15em] uppercase
+               text-[#F8F3EE]/80 on brown bg
+
+BREAKPOINTS:
+  sm: 640px   md: 768px   lg: 1024px   xl: 1280px
+PAGE 1 — / LANDING PAGE (13 sections)
+S1 — NAVBAR
+text
+Height:     64px desktop / 56px mobile
+Bg:         #F8F3EE, sticky top-0, z-[200]
+Border:     1px bottom #E8E0D8
+
+DESKTOP (flex justify-between items-center, container):
+  LEFT:   Logo — "Pixi" #D8A7A7 + "Books" #3E2F2F, font-serif font-bold 24px
+  CENTER: Our Story · How It Works · Books · Pricing
+          font-sans 14px font-medium text-[#6B5B5B]
+          hover: text-[#3E2F2F] + underline offset-4
+          gap-8 between links
+  RIGHT:  "START YOUR BOOK" — primary button
+
+MOBILE:
+  LEFT:   Logo
+  RIGHT:  Hamburger (24px, #3E2F2F)
+  Drawer: slides down full width, bg #F8F3EE
+          links stacked, 16px padding, full width
+          CTA button full width at bottom
+S2 — HERO
+text
+Bg:         #F8F3EE
+Min-h:      100vh, container
+
+DESKTOP (grid 2-col 55/45, gap-16, items-center):
+
+  LEFT:
+    Eyebrow: "BY PIXIGN — AHMEDABAD, INDIA" — eyebrow style, mb-6
+    H1:      "Hold your memories in your"
+             <em>hands,</em>  ← #D8A7A7 italic
+             "not just your phone."
+             font-serif text-display font-bold leading-[1.15] mb-6
+    Body:    "Every photo tells a story. PixiBooks gathers your most
+              precious moments and transforms them into a beautifully
+              printed keepsake. Designed by AI, delivered to your
+              door in days."
+             text-[#6B5B5B] text-body leading-[1.6] max-w-[480px] mb-10
+    Buttons: flex gap-4
+             "CREATE YOUR PIXIBOOK" primary
+             "SEE HOW IT WORKS" ghost
+
+  RIGHT (relative):
+    Book mockup placeholder
+    max-w-[420px], shadow-book
+    Framer Motion float: y 0→-8→0, 3s ease, infinite
+
+    Badge "5 MIN TO CREATE":
+    position absolute, top-4 right-4
+    72px circle, bg-white border border-[#E8E0D8]
+    font-sans text-[10px] uppercase tracking-wide text-[#3E2F2F] text-center
+
+    "Click to open inside →" pill:
+    position absolute bottom-[-20px] left-1/2 -translate-x-1/2
+    bg-white border border-[#E8E0D8] text-[#6B5B5B] text-sm
+    px-4 py-2 rounded-full
+
+MOBILE:
+  Stack: eyebrow → H1 → body → buttons → book image
+  Buttons: flex-col full width gap-3
+  Book: max-w-[280px] mx-auto mt-10
+  Badge: absolute on image top-right
+S3 — TICKER
+text
+Bg:         #3E2F2F, h-[44px], overflow-x hidden, full width NO container
+Content:    BABY MILESTONES ✦ TRAVEL ADVENTURES ✦ WEDDING MEMORIES ✦
+            FAMILY PORTRAITS ✦ PREGNANCY JOURNEYS ✦ BIRTHDAY CELEBRATIONS ✦
+            FIRST STEPS & FIRSTS ✦ EVERYDAY MAGIC ✦  (×2 for loop)
+Text:       font-sans text-[11px] tracking-[0.15em] uppercase text-[#F8F3EE]/80
+Separator:  ✦ with px-12 gap
+Animation:  translateX(0→-50%), 30s linear infinite
+            hover: paused
+MOBILE:     Same, 20s speed
+S4 — OCCASIONS GRID
+text
+Bg: #F8F3EE, py-section, container
+
+Header (text-center mb-12):
+  H2: "Every memory deserves a book."
+      font-serif text-h2 text-[#3E2F2F]
+
+Grid: 8 cards
+  DESKTOP:  grid-cols-4 gap-6
+  TABLET:   grid-cols-2 gap-6
+  MOBILE:   grid-cols-2 gap-4
+
+8 occasions (each → link to /create?occasion=X):
+  1. Wedding          5. Baby's First Year
+  2. Travel           6. Birthday
+  3. Pregnancy        7. Anniversary
+  4. Family           8. Everyday Magic
+
+Each card:
+  bg-white border border-[#E8E0D8] rounded-[4px] overflow-hidden
+  hover: translateY(-2px) shadow-card, transition 200ms
+
+  IMAGE: aspect-[4/5] object-cover w-full (placeholder for now)
+  LABEL: font-serif text-h3 text-[#3E2F2F] px-4 py-4
+S5 — WHY PIXIBOOKS
+text
+Bg: #3E2F2F (dark section), py-section, container
+
+Header:
+  Eyebrow: "WHY PIXIBOOKS" — eyebrow style, text-[#F8F3EE]/60
+  H2:      "Because a gallery can't give you"
+           <em>goosebumps.</em>  ← #D8A7A7 italic
+           font-serif text-h1 text-[#F8F3EE]
+
+DESKTOP (grid 2-col gap-16 mt-12, items-start):
+  LEFT (body copy):
+    P1: "You've taken thousands of photos. But when did you last
+        actually sit down and relive them? They quietly disappear,
+        buried under screenshots and forgotten in folders."
+
+    P2: "PixiBooks changes that. We take your favourite moments
+        and turn them into something real. A book you can hold,
+        pass around, and open again years from now with a full heart."
+
+    P3: "With AI-powered smart layouts, your photos are arranged
+        into stunning pages automatically. No design skills.
+        No effort. Just memories, beautifully preserved."
+
+    All: font-sans text-body text-[#F8F3EE]/75 leading-[1.6]
+    Gap: mb-6 between paragraphs
+
+  RIGHT:
+    Book mockup — "Our First Year · 2024"
+    Quote below: "A timeless treasure of memories."
+                 font-serif italic text-[#F8F3EE]/60 text-sm
+
+MOBILE: Stack, body first then book image
+
+S6 — HOW IT WORKS
+text
+Bg: #F8F3EE, py-section, container
+
+Header (text-center mb-16):
+  Eyebrow: "THE PROCESS" — eyebrow style
+  H2:      "From photos to pages,"
+           <em>in just 5 minutes.</em>  ← #D8A7A7 italic
+           font-serif text-h1
+
+DESKTOP: grid-cols-3 gap-12
+TABLET:  grid-cols-3 gap-8
+MOBILE:  flex-col gap-12
+
+Each step:
+  Step number: font-serif text-[80px] font-bold
+               text-[#3E2F2F]/08  ← very faint, decorative
+               leading-none mb-4
+
+  Step label:  "STEP 01" — eyebrow style text-[#6B5B5B] mb-2
+
+  Title:       font-serif text-h3 text-[#3E2F2F] mb-3
+
+  Body:        font-sans text-body text-[#6B5B5B] leading-[1.6]
+
+STEP 01 — Choose your moments
+  Title: "Choose your moments"
+  Body:  "Upload any photos from your phone, gallery, or drive.
+          Pick the ones that made you feel something. Big milestones
+          or quiet everyday moments."
+
+STEP 02 — AI tells your story
+  Title: "AI tells your story"
+  Body:  "Our smart layout engine arranges your photos into
+          beautifully composed pages. No design skills needed.
+          Review and personalise in minutes."
+
+STEP 03 — It arrives at your door
+  Title: "It arrives at your door"
+  Body:  "We carefully print and prepare your PixiBook within
+          2–4 working days. Then it's on its way — a keepsake
+          ready to live on your shelf forever. Shipping time
+          depends on your location."
+
+Connector line between steps (desktop only):
+  1px horizontal line connecting step numbers
+  color: #E8E0D8
+  Hidden on mobile
+S7 — AI PREVIEW CALLOUT
+text
+Bg: #F8F3EE, py-section, container
+
+DESKTOP (grid 2-col gap-16, items-center):
+
+  LEFT:
+    Eyebrow: "REAL-TIME MAGIC" — eyebrow style
+    H2:      "See it before you believe it."
+             font-serif text-h1 text-[#3E2F2F]
+    Body:    "Our AI generates a complete preview of your book
+              instantly. Flip through every page. Check every photo.
+              Fall in love before you spend a rupee."
+             text-[#6B5B5B] text-body leading-[1.6] max-w-[440px] mt-4 mb-8
+    CTA:     "TRY IT FREE" — primary button
+
+    Quote:   "This took 60 seconds to create. Yours will too."
+             font-serif italic text-[#6B5B5B] text-sm mt-6
+             border-l-2 border-[#D8A7A7] pl-4
+
+  RIGHT:
+    Book preview mockup / screenshot placeholder
+    shadow-book, rounded-[4px]
+
+MOBILE:
+  Stack: text first → image below
+  CTA: full width
+S8 — BOOK FORMATS / PRICING
+text
+Bg: #F8F3EE, py-section, container
+
+Header (text-center mb-16):
+  Eyebrow: "CHOOSE YOUR FORMAT" — eyebrow style
+  H2:      "Every story has a"
+           <em>perfect size.</em>  ← #D8A7A7 italic
+           font-serif text-h1
+
+DESKTOP: grid-cols-3 gap-6
+TABLET:  grid-cols-3 gap-4
+MOBILE:  flex-col gap-6
+
+CARD 1 — The Keepsake
+  bg-white border border-[#E8E0D8] rounded-[4px] p-8
+  
+  Number:   "1" — font-serif text-[48px] text-[#3E2F2F]/10 leading-none
+  Name:     "The Keepsake" — font-serif text-h3 text-[#3E2F2F] mt-2
+  Size:     "6.25 × 6.25 INCH" — eyebrow style text-[#6B5B5B] mt-1
+  Divider:  1px #E8E0D8 my-4
+  Price:    "Rs. 2,000" — font-serif text-h2 text-[#3E2F2F]
+            "per book · 24 pages" — text-sm text-[#6B5B5B]
+  Body:     "Compact, intimate, and deeply personal. Ideal for baby
+             books, first-year albums, and close-knit family stories."
+            text-body text-[#6B5B5B] leading-[1.6] mt-4 mb-8
+  CTA:      "CREATE THIS SIZE" — ghost button full width
+
+CARD 2 — The Story (FEATURED)
+  Same structure BUT:
+  border-[#3E2F2F] border-2 (slightly emphasized)
+  
+  Badge:    "MOST LOVED" — badge component (blush)
+            position absolute top-4 right-4
+  Number:   "2"
+  Name:     "The Story"
+  Size:     "9 × 9 INCH"
+  Price:    "Rs. 2,800"
+  Body:     "The perfect balance of photos and space. Our most popular
+             format, chosen for weddings, birthdays, and family
+             milestones."
+  CTA:      "CREATE THIS SIZE" — PRIMARY button (not ghost, featured card)
+
+CARD 3 — The Journey
+  Same as Card 1 structure
+  Number:   "3"
+  Name:     "The Journey"
+  Size:     "A4 LANDSCAPE"
+  Price:    "Rs. 3,600"
+  Body:     "Wide, sweeping, and cinematic. Made for travel stories,
+             grand adventures, and photographs that deserve real room
+             to breathe."
+  CTA:      "CREATE THIS SIZE" — ghost button full width
+
+Note below grid (text-center mt-8):
+  "All books start at 24 pages. Add extra pages at checkout."
+  font-sans text-sm text-[#6B5B5B]
+S9 — BUILT TO LAST
+text
+Bg: #3E2F2F (dark), py-section, container
+
+Header (mb-12):
+  Eyebrow: "BUILT TO LAST" — text-[#F8F3EE]/60 eyebrow
+  H2:      "Pages as durable as the"
+           <em>memories inside.</em>  ← #D8A7A7 italic
+           font-serif text-h1 text-[#F8F3EE]
+
+Intro body (max-w-[560px] mt-4 mb-12):
+  "Every PixiBook is printed on non-tearable, spill-safe pages.
+   Designed to survive years of handling, little fingers, and the
+   test of time. When you open it again a decade from now, it will
+   look and feel exactly as it did on day one."
+  font-sans text-body text-[#F8F3EE]/75 leading-[1.6]
+
+DESKTOP: grid-cols-3 gap-8
+TABLET:  grid-cols-3 gap-6
+MOBILE:  flex-col gap-8
+
+Each feature:
+  Number:  "1" / "2" / "3"
+           font-serif text-[40px] text-[#F8F3EE]/15 leading-none mb-4
+  Title:   font-serif text-h3 text-[#F8F3EE] mb-2
+  Body:    font-sans text-body text-[#F8F3EE]/70 leading-[1.6]
+
+FEATURE 1 — Spill-safe coating
+  "Life happens. Juice spills, rainy days, curious toddlers.
+   Your memories stay safe through all of it."
+
+FEATURE 2 — Non-tearable pages
+  "Thick, durable pages that hold up to years of flipping.
+   No matter how many hands turn them."
+
+FEATURE 3 — Handled with love
+  "Every book is reviewed and prepared by our team before it
+   leaves. Because your memories deserve care, not just processing."
+S10 — TESTIMONIALS
+text
+Bg: #F8F3EE, py-section, container
+
+Header (text-center mb-16):
+  Eyebrow: "WHAT FAMILIES SAY" — eyebrow style
+  H2:      "Stories from real"
+           <em>PixiBook families.</em>  ← #D8A7A7 italic
+           font-serif text-h1
+
+DESKTOP: grid-cols-3 gap-6
+TABLET:  grid-cols-2 gap-6
+MOBILE:  flex-col gap-6
+
+Each review card:
+  bg-white border border-[#E8E0D8] rounded-[4px] p-8
+
+  Stars:    ★★★★★ — text-[#D8A7A7] text-sm (only use of blush here)
+            "VERIFIED PURCHASE" — eyebrow text-[#6B5B5B] text-[10px] ml-2
+
+  Quote:    Opening " — font-serif text-[40px] text-[#E8E0D8] leading-none
+  Body:     font-serif italic text-body text-[#3E2F2F] leading-[1.6] mt-2
+  Closing " — same as opening
+
+  Name:     font-sans font-semibold text-sm text-[#3E2F2F] mt-6
+  Book:     font-sans text-sm text-[#6B5B5B]
+
+REVIEW 1 — Priya M.
+  "I cried when I opened it. Seeing my daughter's first year laid
+   out like a real book. I didn't realise how much I needed this."
+  Baby Milestones Book · 9×9
+
+REVIEW 2 — Rahul & Deepa S.
+  "We gave it as a wedding gift. The couple said it was the most
+   thoughtful thing they received. The quality was stunning."
+  Wedding Album · A4 Landscape
+
+REVIEW 3 — Anjali T.
+  "So easy to make. 10 minutes and it was done. When it arrived
+   I couldn't believe something so beautiful took such little effort."
+  Family Travel Book · 9×9
+S11 — FINAL CTA
+text
+Bg: #F8F3EE, py-section, container
+
+Layout: text-center, max-w-[640px] mx-auto
+
+Eyebrow: "BEGIN YOUR STORY" — eyebrow style mb-4
+
+H2:      "One day you'll open it and feel it"
+         <em>all over again.</em>  ← #D8A7A7 italic
+         font-serif text-h1 mb-6
+
+Body:    "Maybe years from now. Maybe with your children, or your
+          grandchildren. You'll turn each page and those moments
+          will rush back. The warmth, the laughter, the people who
+          made life beautiful."
+         text-[#6B5B5B] text-body leading-[1.6] mb-10
+
+CTA:     "CREATE YOUR PIXIBOOK. IT'S FREE TO START." — primary button
+Tagline: "A Timeless Treasure of Memories."
+         font-serif italic text-sm text-[#6B5B5B] mt-4
+S12 — FAQ
+text
+Bg: #F8F3EE, py-section, container max-w-[720px]
+
+Header:
+  H2:  "Questions, answered."
+       font-serif text-h1 text-[#3E2F2F] mb-12
+
+Accordion items (each question):
+  border-b border-[#E8E0D8]
+  Question: font-sans font-medium text-body text-[#3E2F2F]
+            py-5 flex justify-between items-center cursor-pointer
+  Arrow:    rotates 180° on open, transition 200ms
+  Answer:   font-sans text-body text-[#6B5B5B] leading-[1.6]
+            pb-5, revealed with height animation
+
+Questions (from Word doc):
+  1. What is a PixiBook?
+  2. How long does delivery take?
+  3. How many photos do I need?
+  4. What paper and print quality do you use?
+  5. Can I preview the book before ordering?
+  6. What if my book arrives damaged?
+  7. Do you offer refunds or cancellations?
+  8. What sizes are available?
+  9. Is my data and photos safe?
+  10. How do I contact you?
+
+Below accordion:
+  "Need more details? Read our full policies."
+  Link → /faq (text-[#3E2F2F] underline)
+S13 — FOOTER
+text
+Bg: #3E2F2F, py-16, container
+
+DESKTOP (grid-cols-3 gap-16):
+
+  COL 1 — Brand:
+    Logo: "PixiBooks" font-serif font-bold text-[24px] text-[#F8F3EE]
+    Tagline: "Every PixiBook is personalised, printed, and prepared
+              exclusively for you. Because your memories deserve
+              nothing less than perfection."
+             font-sans text-sm text-[#F8F3EE]/60 leading-[1.6] mt-3
+             max-w-[260px]
+
+  COL 2 — Explore:
+    Label:  "EXPLORE" — eyebrow text-[#F8F3EE]/40 mb-4
+    Links:  Our Story / How It Works / Books / Pricing
+            font-sans text-sm text-[#F8F3EE]/75
+            hover: text-[#F8F3EE]
+            gap-3 flex-col
+
+  COL 3 — Connect:
+    Label:  "CONNECT" — eyebrow text-[#F8F3EE]/40 mb-4
+    Links:  Instagram / Contact / Privacy Policy / Terms & Policies
+            same style as Explore links
+
+Bottom bar (mt-16 pt-6 border-t border-[#F8F3EE]/10):
+  flex justify-between items-center
+  LEFT:  "© 2026 PIXIGN · Ahmedabad, Gujarat, India"
+         font-sans text-[11px] text-[#F8F3EE]/40
+  RIGHT: "Memories, beautifully preserved."
+         font-sans text-[11px] text-[#F8F3EE]/40
+
+MOBILE:
+  Stack all 3 cols
+  Bottom bar: stacked, text-center
+
+PAGE 2 — /create STUDIO PAGE
+text
+Bg: #F8F3EE
+No standard section padding — full custom layout
+
+DESKTOP LAYOUT (fixed height 100vh, no scroll on outer):
+  LEFT PANEL  (40% width, sticky, overflow-y scroll):
+    bg-white border-r border-[#E8E0D8]
+    padding: 32px
+    Contains all config controls (scrollable)
+
+  RIGHT PANEL (60% width, sticky top-0):
+    bg-[#F8F3EE]
+    Contains live book preview (non-scrollable)
+
+MOBILE LAYOUT:
+  Single column scroll
+  Preview at top (fixed height 50vh)
+  Controls panel below (scrollable)
+
+─────────────────────────────────────────
+LEFT PANEL — CONFIG CONTROLS (top to bottom)
+─────────────────────────────────────────
+
+HEADER:
+  Eyebrow: "STUDIO" — eyebrow style
+  H2:      "Design your PixiBook."
+           font-serif text-h2
+
+── STEP 1: Choose Size ──
+  Label:   "1. CHOOSE SIZE" — eyebrow style mb-4
+  3 radio cards (full width, stacked, gap-3):
+    Each card:
+      border border-[#E8E0D8] rounded-[4px] px-6 py-4
+      flex justify-between items-center cursor-pointer
+      selected state: border-[#3E2F2F] border-2
+
+    LEFT:  Name (font-serif text-h3) + Size (text-sm text-[#6B5B5B])
+    RIGHT: Price (font-serif text-h3) + "base (24 pages)" (text-sm)
+
+   Options:
+      The Keepsake · 6.25 × 6.25 inch · Rs. 2,000
+      The Story    · 9 × 9 inch       · Rs. 2,800  ← default selected
+      The Journey  · A4 Landscape     · Rs. 3,600
+
+── STEP 2: Upload Photos ──
+  Label: "2. UPLOAD PHOTOS" — eyebrow style, mb-4
+
+  Drop zone:
+    border-2 border-dashed border-[#E8E0D8] rounded-[4px]
+    bg-[#F8F3EE] p-10 text-center cursor-pointer
+    hover: border-[#3E2F2F] transition-colors duration-200
+
+    Icon:  upload arrow, 32px, text-[#6B5B5B]
+    Text:  "Drag & drop your photos here"
+           font-sans text-body text-[#6B5B5B]
+    Sub:   "or click to browse · JPG, PNG · Max 40 photos"
+           text-sm text-[#6B5B5B]/60 mt-1
+
+  After upload — thumbnail grid below drop zone:
+    grid-cols-4 gap-2 mt-4
+    Each thumb: aspect-square object-cover rounded-[2px] relative overflow-hidden
+    On hover: show × button (absolute top-1 right-1,
+              bg-[#3E2F2F]/70 text-white w-4 h-4 rounded-full text-[10px])
+
+  Counter: "12 / 40 photos" — text-sm text-[#6B5B5B] mt-3 text-right
+
+  AI layout build — triggers automatically after upload completes:
+    Progress bar: h-[2px] bg-[#E8E0D8] rounded-full mt-4
+    Fill: bg-[#3E2F2F] animated 0→100%, ease-in-out 1.5s
+    Label: "Building your book..." — text-sm text-[#6B5B5B] mt-2
+
+── STEP 3: Cover ──
+  Label: "3. COVER" — eyebrow style, mb-4
+
+  Book Title:
+    Sub-label: "BOOK TITLE" — eyebrow text-[#6B5B5B] mb-2
+    Input: border border-[#E8E0D8] rounded-[4px] bg-white
+           px-4 py-3 w-full font-sans text-body text-brown
+           focus: border-brown outline-none transition
+    Char counter: "9 / 30" — text-sm text-[#6B5B5B] text-right mt-1
+    Updates right panel cover preview live on every keystroke
+
+  Cover Colour:
+    Sub-label: "COVER COLOUR" — eyebrow mb-2
+    5 colour swatches — flex gap-3:
+      Navy    #2C3E5C
+      Blush   #C9A5A5
+      Sage    #7D8C6A
+      Ivory   #F0EBE0
+      Charcoal #3D3D3D
+    Each: w-9 h-9 rounded-full cursor-pointer
+    Selected: ring-2 ring-offset-2 ring-brown
+    Updates cover background in preview live on click
+
+  Cover Font:
+    Sub-label: "COVER FONT" — eyebrow mb-2
+    3 pill buttons — flex gap-2:
+      Elegant  (Playfair Display — serif)
+      Script   (cursive handwriting font)
+      Modern   (DM Sans — sans)
+    Selected: bg-brown text-cream rounded-pill px-4 py-1.5 text-sm
+    Unselected: border border-[#E8E0D8] text-[#6B5B5B] same padding
+    Updates cover title font in preview live
+
+  Year on cover:
+    flex items-center gap-2 mt-4
+    Checkbox (custom styled, checked = bg-brown border-brown)
+    Label: "Show year on cover" — text-sm text-[#6B5B5B]
+    If checked: text input appears — default current year
+                same input style as title field, w-[100px]
+
+── STEP 4: Review Pages ──
+  Label: "4. REVIEW PAGES" — eyebrow style, mb-4
+
+  Spread navigator:
+    flex items-center justify-between mb-3
+    "‹" button — 32px, border border-[#E8E0D8] text-brown
+    "SPREAD 3 / 12" — font-sans text-sm text-[#6B5B5B]
+    "›" button — same as back
+    Synced with right panel spread shown
+
+  Layout picker for current spread:
+    Sub-label: "SPREAD LAYOUT" — eyebrow mb-2
+    7 icon buttons — flex flex-wrap gap-2:
+      [■] Full       — 1 photo full bleed
+      [■|■] Side     — 2 photos side by side
+      [■/■] Stack    — 2 photos stacked
+      [■■/■■] 2×2   — 4 photos grid
+      [■|■/■] Hero+2 — 1 large + 2 small right
+      [■/■|■] 2+Hero — 2 small left + 1 large
+      [■■■/■■■] 3×3 — 6 photos grid
+    Each button: 40px × 40px border border-[#E8E0D8] rounded-[2px]
+    Selected: border-brown bg-brown/5
+    Changes layout of current spread in right panel live
+
+  Caption toggle:
+    flex items-center gap-2 mt-3
+    Checkbox + "Add captions to this spread"
+    text-sm text-[#6B5B5B]
+    If checked: caption text inputs appear under each photo in spread
+
+── STEP 5: Page Count ──
+  Label: "5. PAGE COUNT" — eyebrow style, mb-4
+
+  Counter card:
+    border border-[#E8E0D8] rounded-[4px] px-6 py-4
+    flex justify-between items-center
+
+    LEFT:
+      "24 Pages" — font-serif text-h3 text-brown
+      "Base: 24 · Extra: 0" — text-sm text-[#6B5B5B] mt-1
+
+    RIGHT — flex items-center gap-3:
+      "−" — 32px circle border border-[#E8E0D8] text-brown
+            disabled + opacity-40 when extra = 0
+      "+4 PGS" — text-sm text-[#6B5B5B]
+      "+" — 32px circle border border-[#E8E0D8] text-brown
+
+  Note: "Extra pages added in sets of 4. Price updates below."
+        text-sm text-[#6B5B5B] mt-2
+
+─────────────────────────────────────
+STICKY BOTTOM BAR (left panel, always visible)
+─────────────────────────────────────
+  position sticky bottom-0 bg-white
+  border-t border-[#E8E0D8] px-8 py-5
+  flex justify-between items-center
+
+  LEFT:
+    "TOTAL" — eyebrow text-[#6B5B5B]
+    "Rs. 2,800" — font-serif text-h2 text-brown (updates live)
+    "The Story · 24 pages" — text-sm text-[#6B5B5B]
+
+  RIGHT:
+    "CHECKOUT →" — primary button
+
+─────────────────────────────────────
+RIGHT PANEL — LIVE BOOK PREVIEW
+─────────────────────────────────────
+  position sticky top-0 height 100vh
+  bg-[#F8F3EE]
+  flex flex-col items-center justify-center gap-6
+
+  COVER / PAGES toggle (top):
+    inline-flex border border-[#E8E0D8] rounded-full p-1
+    "COVER" pill + "PAGES" pill
+    Active: bg-brown text-cream rounded-full px-5 py-1.5
+    Inactive: text-[#6B5B5B] px-5 py-1.5
+
+── COVER VIEW ──
+  Centered in panel
+  Book renders as a CSS rectangle:
+
+    Size ratios:
+      Keepsake → aspect-square max-w-[320px]
+      Story    → aspect-square max-w-[400px]
+      Journey  → aspect-[297/210] max-w-[480px]  (A4 landscape ratio)
+
+    Book box:
+      bg = selected cover colour
+      shadow-book
+      rounded-[2px]
+      overflow-hidden relative
+
+    If cover photo uploaded:
+      img fills entire book bg
+      object-cover w-full h-full absolute inset-0
+      object-position set by face detection result
+
+    Cover text overlay (centered absolute):
+      Title: font = selected cover font, text-white
+             font-size: clamp based on title length (shorter = bigger)
+             text-shadow: 0 1px 4px rgba(0,0,0,0.3)
+      Year: below title, text-white/70 text-sm (if toggled on)
+      "PIXIBOOKS" brand stamp: bottom center
+                 text-white/40 text-[9px] tracking-widest uppercase
+
+── PAGES VIEW ──
+  2-page spread shown side by side
+  Each page: bg-white border border-[#E8E0D8]
+  Spread shadow: shadow-book under both pages together
+
+  Photo slots:
+    Filled: object-cover object-[position from face detection]
+    Empty: bg-[#F8F3EE] border-2 border-dashed border-[#E8E0D8]
+           "+" icon centered text-[#6B5B5B]
+           Click → photo picker modal (from uploaded pool)
+
+  Hover on filled photo slot:
+    Reposition icon appears (4-arrow icon) center-bottom
+    Click + drag to reposition crop
+
+  Captions (if toggled):
+    Below each photo slot
+    Text input, font-serif italic text-sm text-[#6B5B5B]
+    border-b border-[#E8E0D8] bg-transparent w-full px-2 py-1
+
+  Spread navigation (below spread):
+    "‹  SPREAD 2 / 12  ›"
+    font-sans text-sm text-[#6B5B5B]
+    Arrow buttons: 40px border border-[#E8E0D8] rounded-none
+
+─────────────────────────────────────
+MOBILE LAYOUT — /create
+─────────────────────────────────────
+  Single column, full scroll
+
+  TOP: Preview area
+    height: 50vh, fixed
+    bg-[#F8F3EE]
+    Cover/Pages toggle at top of this area
+    Book preview centered in this area
+    Spread nav arrows at bottom of this area
+
+  BOTTOM: Config panel
+    bg-white border-t border-[#E8E0D8]
+    Normal scroll, same 5 steps as desktop
+    Sticky checkout bar at bottom, same as desktop
+    Full width buttons
+PAGE 3 — /faq POLICIES PAGE
+text
+BG:        #F8F3EE
+NAVBAR:    Same sticky navbar as landing page
+
+PAGE HEADER — py-section, container:
+  H1:   "Policies & FAQ"
+        font-serif text-h1 text-brown
+  Body: "Everything you need to know about PixiBooks."
+        text-[#6B5B5B] text-body mt-3
+
+TAB BAR — sticky below navbar:
+  border-b border-[#E8E0D8]
+  5 tabs: FAQ · Privacy · Shipping · Returns · Terms
+  Each tab: font-sans text-sm font-medium pb-3 cursor-pointer
+  Active: text-brown border-b-2 border-brown
+  Inactive: text-[#6B5B5B]
+  On mobile: tabs scroll horizontally (overflow-x auto, no wrap, no scrollbar)
+
+─────────────────────────────────────
+TAB 1 — FAQ
+─────────────────────────────────────
+  max-w-[720px] mx-auto
+
+  Accordion:
+    Each item: border-b border-[#E8E0D8]
+
+    Question row:
+      flex justify-between items-center py-5 cursor-pointer
+      font-sans font-medium text-body text-brown
+      Chevron icon: 20px, rotates 180° when open, transition-transform 200ms
+
+    Answer:
+      font-sans text-body text-[#6B5B5B] leading-[1.6] pb-5
+      Animated: height 0 → auto, transition 200ms ease
+
+  10 questions from Word doc:
+    1. What is a PixiBook?
+    2. How long does delivery take?
+    3. How many photos do I need?
+    4. What paper and print quality do you use?
+    5. Can I preview the book before ordering?
+    6. What if my book arrives damaged?
+    7. Do you offer refunds or cancellations?
+    8. What sizes are available?
+    9. Is my data and photos safe?
+    10. How do I contact you?
+
+  Below accordion:
+    "Need more details? Read our full policies."
+    font-sans text-sm text-[#6B5B5B] mt-8
+    "PRIVACY · SHIPPING · RETURNS · TERMS →"
+    font-sans text-sm font-semibold text-brown underline
+    underline-offset-4 cursor-pointer (switches to relevant tab)
+
+─────────────────────────────────────
+TAB 2 — Privacy Policy
+─────────────────────────────────────
+  max-w-[720px] mx-auto
+
+  Full text from Word doc, formatted:
+  Section heading: font-serif text-h3 text-brown mb-3 mt-10
+  Body: font-sans text-body text-[#6B5B5B] leading-[1.6]
+  First section: no top margin
+
+  Sections:
+    Privacy Policy (intro)
+    Information We Collect
+    Photos You Upload
+    How We Use Your Information
+    Data Security
+    Cookies
+    Changes to This Policy
+    Contact → pixign31@gmail.com
+
+─────────────────────────────────────
+TAB 3 — Shipping Policy
+─────────────────────────────────────
+  Same formatting as Privacy tab
+
+  Sections:
+    Shipping Policy (intro)
+    Order Processing Time → "2–4 working days" (confirmed)
+    Delivery Time → "5–7 working days after dispatch"
+    Shipping Charges
+    Order Tracking
+    Incorrect Address
+    Damaged in Transit
+
+─────────────────────────────────────
+TAB 4 — Returns & Refunds
+─────────────────────────────────────
+  Same formatting
+
+  Sections:
+    Our Promise to You
+    Damaged in Transit
+
+─────────────────────────────────────
+TAB 5 — Terms of Service
+─────────────────────────────────────
+  Same formatting
+  All 13 sections from Word doc, Section 1–13
+  Contact → pixign31@gmail.com
+
+  Address at bottom:
+    PixiBooks by PIXIGN
+    pixign31@gmail.com
+    Usmanpura, Ahmedabad, Gujarat – 380004
+
+FOOTER: Same footer as landing page
+

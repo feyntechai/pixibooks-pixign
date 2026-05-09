@@ -1,0 +1,45 @@
+The focus mode / image adjust feature in the Studio is broken after the last change. Rewrite it cleanly from scratch. Here is exactly how it must work:
+
+Core behaviour:
+
+Each image slot in the book has overflow: hidden in its NORMAL state — the image is cropped/clipped to the slot frame as usual
+
+When a user clicks an image slot → it enters focus mode
+
+In focus mode, the selected slot's overflow changes to visible so the full image is revealed beyond the frame boundaries — the parts outside the crop frame are visible so the user can see the whole image and pan/reposition it
+
+A dark semi-transparent overlay (rgba(0,0,0,0.45)) is applied over all OTHER slots and page elements in the book preview — only the active slot stays at full brightness. This dimming happens at the book/page level, not inside the slot
+
+The active slot gets a brand brown border (var(--color-primary)) to clearly show it's selected
+
+Controls — positioned OUTSIDE and ABOVE the slot, not inside it:
+
+Do NOT put controls inside the slot — they get clipped or hidden when overflow changes
+
+Instead render a small floating toolbar directly above the active slot (absolutely positioned relative to the book preview container, calculated from the slot's position)
+
+Toolbar contains: Zoom −, Reset, Zoom +, ✓ Done — in a horizontal pill bar with a light glassmorphism style (backdrop-filter: blur, semi-transparent white background)
+
+Separately, Replace and Remove buttons float at the top-right corner of the slot (outside the slot frame, overlapping slightly)
+
+Pan & Zoom mechanics:
+
+Track scale (min 1, max 4), offsetX, offsetY per slot in state
+
+Apply transform: scale(${scale}) translate(${offsetX}px, ${offsetY}px) directly on the <img> inside the slot
+
+Mouse drag → pan. Scroll wheel → zoom. Pinch → zoom on mobile
+
+Clamp offsets: at any given scale, calculate the max allowed offset so the image never fully exits the frame — the frame should always be at least partially covered by the image at all times
+
+Pan should work across the full visible image area (including the overflow parts), not just within the slot frame
+
+Exiting focus mode:
+
+Clicking Done or clicking anywhere outside the active slot exits focus mode
+
+On exit: overflow returns to hidden, dimming is removed, pan/zoom position is locked and saved
+
+Saved scale, offsetX, offsetY per slot persist across page navigation
+
+Important: Do not use any white overlays or cutout masks inside the slot. The bleed zone visualization is simply the natural result of overflow: visible on the slot — the image naturally shows beyond the frame. No additional overlay elements needed inside the slot itself.

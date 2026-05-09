@@ -1,0 +1,444 @@
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+// Note: These imports are mocked to make this file valid. 
+// Simply copy the updated component code into your existing page.tsx.
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+type PhotoTransform = { scale: number; x: number; y: number };
+type Photo = { id: string; url: string; isPortrait: boolean };
+
+// --------------------------------------------------------------------------------------
+// FIX 1: IMAGE TRANSFORMER (Anti-Snapping & Event Handling)
+// --------------------------------------------------------------------------------------
+export function ImageTransformer({ 
+  photo, 
+  transform, 
+  onTransformChange, 
+  isActive, 
+  onSlotElement,
+  onRegisterCallbacks,
+}: { 
+  photo: Photo, 
+  transform: PhotoTransform, 
+  onTransformChange: (t: PhotoTransform) => void,
+  isActive: boolean,
+  onSlotElement?: (el: HTMLDivElement | null) => void,
+  onRegisterCallbacks?: (cbs: { onZoomIn: () => void, onZoomOut: () => void, onReset: () => void }) => void,
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const isDraggingRef = useRef(false);
+  const startPosRef = useRef({ x: 0, y: 0 });
+  const initImgPosRef = useRef({ x: 0, y: 0 });
+  const liveRef = useRef<{ scale: number; x: number; y: number }>({ ...transform });
+  const natRef = useRef<{ w: number; h: number } | null>(null);
+  const wheelTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [imgNat, setImgNat] = useState<{ w: number; h: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; scale: number; cx: number; cy: number } | null>(null);
+  const onTransformChangeRef = useRef(onTransformChange);
+  onTransformChangeRef.current = onTransformChange;
+  const onRegisterCallbacksRef = useRef(onRegisterCallbacks);
+  onRegisterCallbacksRef.current = onRegisterCallbacks;
+
+  useEffect(() => {
+    liveRef.current = { ...transform };
+    // FIX A: Ensure external updates (like clicking Reset or loading a saved transform) apply immediately to DOM
+    if (imgRef.current && transform.scale > 0) {
+       imgRef.current.style.transform = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
+    }
+  }, [transform]);
+
+  const containerCallbackRef = useCallback((node: HTMLDivElement | null) => {
+    (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+    if (isActive && onSlotElement) onSlotElement(node);
+  }, [isActive, onSlotElement]);
+
+  const getMinScale = useCallback(() => {
+    const nat = natRef.current;
+    if (!containerRef.current || !nat) return 0;
+    const r = containerRef.current.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return 0;
+    return Math.max(r.width / nat.w, r.height / nat.h);
+  }, []);
+
+  const clampAndApplyDOM = useCallback((scale: number, x: number, y: number) => {
+    const nat = natRef.current;
+    if (!containerRef.current || !nat || !imgRef.current) return;
+    const r = containerRef.current.getBoundingClientRect();
+    const ms = getMinScale();
+    const s = Math.max(ms, Math.min(ms * 3, scale));
+    const sw = nat.w * s;
+    const sh = nat.h * s;
+    const cx = Math.max(r.width - sw, Math.min(0, x));
+    const cy = Math.max(r.height - sh, Math.min(0, y));
+    liveRef.current = { scale: s, x: cx, y: cy };
+    imgRef.current.style.transform = `translate(${cx}px, ${cy}px) scale(${s})`;
+  }, [getMinScale]);
+
+  const commitToReact = useCallback(() => {
+    onTransformChangeRef.current({ ...liveRef.current });
+  }, []);
+
+  const zoomTowardDOM = useCallback((mx: number, my: number, newScale: number) => {
+    const st = liveRef.current;
+    if (st.scale === 0) return;
+    const imgX = (mx - st.x) / st.scale;
+    const imgY = (my - st.y) / st.scale;
+    clampAndApplyDOM(newScale, mx - imgX * newScale, my - imgY * newScale);
+  }, [clampAndApplyDOM]);
+
+  useEffect(() => {
+    if (isActive && imgNat) {
+      onRegisterCallbacksRef.current?.({
+        onZoomIn: () => {
+          if (!containerRef.current) return;
+          const r = containerRef.current.getBoundingClientRect();
+          const ms = getMinScale();
+          const newScale = Math.min(ms * 3, liveRef.current.scale * 1.15);
+          zoomTowardDOM(r.width / 2, r.height / 2, newScale);
+          commitToReact();
+        },
+        onZoomOut: () => {
+          if (!containerRef.current) return;
+          const ms = getMinScale();
+          const r = containerRef.current.getBoundingClientRect();
+          const newScale = Math.max(ms, liveRef.current.scale / 1.15);
+          zoomTowardDOM(r.width / 2, r.height / 2, newScale);
+          commitToReact();
+        },
+        onReset: () => {
+          const nat = natRef.current;
+          if (!containerRef.current || !nat) return;
+          const r = containerRef.current.getBoundingClientRect();
+          const ms = getMinScale();
+          clampAndApplyDOM(ms, (r.width - nat.w * ms) / 2, (r.height - nat.h * ms) / 2);
+          commitToReact();
+        },
+      });
+    }
+  }, [isActive, imgNat, getMinScale, zoomTowardDOM, clampAndApplyDOM, commitToReact]);
+
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    if (!isActive || !containerRef.current || !natRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current);
+    wheelTimeoutRef.current = setTimeout(() => { commitToReact(); }, 150);
+    const r = containerRef.current.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const my = e.clientY - r.top;
+    const ms = getMinScale();
+    const zoomFactor = 1 - e.deltaY * 0.005;
+    const newScale = Math.max(ms, Math.min(ms * 3, liveRef.current.scale * zoomFactor));
+    zoomTowardDOM(mx, my, newScale);
+  }, [isActive, getMinScale, zoomTowardDOM, commitToReact]);
+
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    if (!isActive) return;
+    e.stopPropagation();
+    e.preventDefault();
+    isDraggingRef.current = true;
+    startPosRef.current = { x: e.clientX, y: e.clientY };
+    initImgPosRef.current = { x: liveRef.current.x, y: liveRef.current.y };
+    if (containerRef.current) containerRef.current.setPointerCapture(e.pointerId);
+  }, [isActive]);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent) => {
+    if (!isDraggingRef.current || !isActive) return;
+    clampAndApplyDOM(
+      liveRef.current.scale,
+      initImgPosRef.current.x + (e.clientX - startPosRef.current.x),
+      initImgPosRef.current.y + (e.clientY - startPosRef.current.y)
+    );
+  }, [isActive, clampAndApplyDOM]);
+
+  const handlePointerUp = useCallback((e: React.PointerEvent) => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      commitToReact();
+    }
+    if (containerRef.current) containerRef.current.releasePointerCapture(e.pointerId);
+  }, [commitToReact]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (!isActive) return;
+    if (e.touches.length === 2 && containerRef.current) {
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const r = containerRef.current.getBoundingClientRect();
+      pinchRef.current = {
+        dist,
+        scale: liveRef.current.scale,
+        cx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left,
+        cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top,
+      };
+    } else if (e.touches.length === 1) {
+      isDraggingRef.current = true;
+      startPosRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      initImgPosRef.current = { x: liveRef.current.x, y: liveRef.current.y };
+    }
+  }, [isActive]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isActive || !natRef.current) return;
+    if (e.touches.length === 2 && pinchRef.current) {
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const ms = getMinScale();
+      const newScale = Math.max(ms, Math.min(ms * 3, pinchRef.current.scale * (dist / pinchRef.current.dist)));
+      zoomTowardDOM(pinchRef.current.cx, pinchRef.current.cy, newScale);
+    } else if (e.touches.length === 1 && isDraggingRef.current) {
+      clampAndApplyDOM(
+        liveRef.current.scale,
+        initImgPosRef.current.x + (e.touches[0].clientX - startPosRef.current.x),
+        initImgPosRef.current.y + (e.touches[0].clientY - startPosRef.current.y)
+      );
+    }
+  }, [isActive, getMinScale, zoomTowardDOM, clampAndApplyDOM]);
+
+  const handleTouchEnd = useCallback(() => {
+    isDraggingRef.current = false;
+    pinchRef.current = null;
+    commitToReact();
+  }, [commitToReact]);
+
+  useEffect(() => {
+    return () => { if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current); };
+  }, []);
+
+  const initialized = imgNat && transform.scale > 0;
+
+  return (
+    <div 
+      ref={containerCallbackRef}
+      className={cn(
+        "w-full h-full touch-none select-none relative",
+        isActive ? "cursor-grab z-[65] overflow-visible" : "cursor-pointer overflow-hidden"
+      )}
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      onClick={(e) => { if (isActive) e.stopPropagation(); }}
+    >
+      <img 
+        ref={imgRef}
+        src={photo.url} 
+        alt="" 
+        draggable={false}
+        className="pointer-events-none will-change-transform max-w-none"
+        style={initialized ? {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          transformOrigin: '0 0',
+          // FIX B: Use liveRef.current instead of transform prop so re-renders don't cause snapping
+          transform: `translate(${liveRef.current.x}px, ${liveRef.current.y}px) scale(${liveRef.current.scale})`,
+        } : {
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover' as const,
+        }}
+        onLoad={(e) => {
+          const img = e.currentTarget;
+          if (!img.naturalWidth || !img.naturalHeight || !containerRef.current) return;
+          const iw = img.naturalWidth;
+          const ih = img.naturalHeight;
+          natRef.current = { w: iw, h: ih };
+          setImgNat({ w: iw, h: ih });
+          const r = containerRef.current.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          const ms = Math.max(r.width / iw, r.height / ih);
+          const maxS = ms * 3;
+          const t = liveRef.current;
+          if (t.scale > 0 && t.scale >= ms && t.scale <= maxS) {
+            const sw = iw * t.scale;
+            const sh = ih * t.scale;
+            const cx = Math.max(r.width - sw, Math.min(0, t.x));
+            const cy = Math.max(r.height - sh, Math.min(0, t.y));
+            liveRef.current = { scale: t.scale, x: cx, y: cy };
+            onTransformChangeRef.current({ scale: t.scale, x: cx, y: cy });
+          } else {
+            const ix = (r.width - iw * ms) / 2;
+            const iy = (r.height - ih * ms) / 2;
+            liveRef.current = { scale: ms, x: ix, y: iy };
+            onTransformChangeRef.current({ scale: ms, x: ix, y: iy });
+          }
+        }}
+      />
+      {isActive && (
+        <div 
+          className="absolute inset-0 pointer-events-none z-[2] border-[2.5px] border-white/90 rounded-sm"
+          style={{ boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)' }}
+        />
+      )}
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------------------
+// FIX 2: PAGE RENDERER (Z-Index Stacking Context Fix)
+// --------------------------------------------------------------------------------------
+export function PageRenderer({ 
+  spreadIndex, side, page, theme, photos, selectedSize, 
+  activeSlotId, setActiveSlotId, activeSlotRef, onRegisterFocusCallbacks,
+  // Mocked dependencies:
+  useStudio, DroppablePageSlot
+}: any) {
+  const context = useStudio();
+  const { updatePhotoTransform } = context;
+  const assignedPhotos = (page.photoIds || []).map((id: string) => photos.find((p: any) => p.id === id)).filter(Boolean) as Photo[];
+  
+  const isFullBleed = page.layout === "Full Page";
+  const p = isFullBleed ? "p-0" : "p-3 md:p-5";
+  const r = theme === "elegant" ? "rounded-[2px]" : "rounded-none";
+
+  // FIX C: A smart wrapper that elevates z-index and allows overflow 
+  // so the active crop shadow isn't trapped under its sibling flex containers.
+  const SlotWrapper = ({ activeIds, className, style, children }: { activeIds: number[], className?: string, style?: React.CSSProperties, children: React.ReactNode }) => {
+    const isActive = activeIds.some(idx => activeSlotId === `${spreadIndex}-${side}-${idx}`);
+    return (
+      <div 
+        className={cn(className, isActive ? "relative z-[60] overflow-visible" : "relative z-10")} 
+        style={style}
+      >
+        {children}
+      </div>
+    );
+  };
+
+  const Slot = ({ idx }: { idx: number }) => {
+    const slotId = `${spreadIndex}-${side}-${idx}`;
+    const transform = page.transforms?.[idx] || { scale: 0, x: 0, y: 0 };
+    const isActive = activeSlotId === slotId;
+    
+    return (
+      <DroppablePageSlot
+        id={slotId}
+        innerRounding={r}
+        spreadIndex={spreadIndex}
+        side={side}
+        slotIndex={idx}
+        hasImage={!!assignedPhotos[idx]}
+        isActive={isActive}
+        onClick={(e: React.MouseEvent) => {
+          if (assignedPhotos[idx]) {
+            e.stopPropagation();
+            setActiveSlotId(slotId);
+          }
+        }}
+      >
+        {assignedPhotos[idx] && (
+          <ImageTransformer 
+            photo={assignedPhotos[idx]}
+            transform={transform}
+            isActive={isActive}
+            onTransformChange={(t) => updatePhotoTransform(spreadIndex, side as any, idx, t)}
+            onSlotElement={isActive ? (el) => { if (activeSlotRef) { activeSlotRef.current = el; } } : undefined}
+            onRegisterCallbacks={isActive ? (zoomCbs) => {
+              onRegisterFocusCallbacks?.({
+                ...zoomCbs,
+                onDelete: () => {
+                  context.clearSlot(spreadIndex, side as any, idx);
+                  setActiveSlotId(null);
+                },
+                onReplace: (file: File) => {
+                  const url = URL.createObjectURL(file);
+                  const img = new window.Image();
+                  img.onload = () => {
+                    const newPhoto: Photo = {
+                       id: Math.random().toString(36).substring(7),
+                       url,
+                       isPortrait: img.height > img.width
+                    };
+                    context.addPhotos([newPhoto]);
+                    context.swapPhotoToSlot(newPhoto.id, spreadIndex, side as any, idx);
+                  };
+                  img.src = url;
+                },
+              });
+            } : undefined}
+          />
+        )}
+      </DroppablePageSlot>
+    );
+  };
+
+  const layout: string = page.layout || "blank";
+
+  if (layout === "blank") {
+    return (
+      <div className={cn("w-full h-full", p)}>
+        <DroppablePageSlot id={`${spreadIndex}-${side}-0`} innerRounding={r} spreadIndex={spreadIndex} side={side} slotIndex={0} hasImage={false}>
+          <div />
+        </DroppablePageSlot>
+      </div>
+    );
+  }
+
+  if (layout === "One Photo") {
+    return (
+      <div className={cn("w-full h-full", p)}>
+        <SlotWrapper activeIds={[0]} className="w-full h-full"><Slot idx={0} /></SlotWrapper>
+      </div>
+    );
+  }
+
+  if (layout === "Full Page") {
+    return (
+      <div className="w-full h-full p-0">
+        <SlotWrapper activeIds={[0]} className="w-full h-full"><Slot idx={0} /></SlotWrapper>
+      </div>
+    );
+  }
+
+  // FIX D: Apply SlotWrapper to every grid/flex cell so they can break stacking contexts
+  if (layout === "Side by Side") {
+    return (
+      <div className={cn("w-full h-full flex flex-row gap-[2px]", p)}>
+        <SlotWrapper activeIds={[0]} className="flex-1 h-full"><Slot idx={0} /></SlotWrapper>
+        <SlotWrapper activeIds={[1]} className="flex-1 h-full"><Slot idx={1} /></SlotWrapper>
+      </div>
+    );
+  }
+
+  if (layout === "Stacked") {
+    return (
+      <div className={cn("w-full h-full flex flex-col gap-[2px]", p)}>
+        <SlotWrapper activeIds={[0]} className="flex-1 w-full"><Slot idx={0} /></SlotWrapper>
+        <SlotWrapper activeIds={[1]} className="flex-1 w-full"><Slot idx={1} /></SlotWrapper>
+      </div>
+    );
+  }
+
+  if (layout === "Big + Small") {
+    return (
+      <div className={cn("w-full h-full flex flex-col gap-[2px]", p)}>
+        <SlotWrapper activeIds={[0]} className="w-full" style={{ flex: "0 0 65%" }}><Slot idx={0} /></SlotWrapper>
+        <SlotWrapper activeIds={[1]} className="w-full" style={{ flex: "0 0 calc(35% - 2px)" }}><Slot idx={1} /></SlotWrapper>
+      </div>
+    );
+  }
+
+  if (layout === "One Big, Two Small") {
+    return (
+      <div className={cn("w-full h-full flex flex-row gap-[2px]", p)}>
+        <SlotWrapper activeIds={[0]} className="h-full" style={{ flex: "0 0 60%" }}><Slot idx={0} /></SlotWrapper>
+        {/* The right column flex-wrapper itself needs to elevate if either slot 1 or 2 inside it is active! */}
+        <SlotWrapper activeIds={[1, 2]} className="h-full flex flex-col gap-[2px]" style={{ flex: "0 0 calc(40% - 2px)" }}>
+          <SlotWrapper activeIds={[1]} className="flex-1 min-h-0"><Slot idx={1} /></SlotWrapper>
+          <SlotWrapper activeIds={[2]} className="flex-1 min-h-0"><Slot idx={2} /></SlotWrapper>
+        </SlotWrapper>
+      </div>
+    );
+  }
+
+  return <div className="text-[9px] text-body-color/50 m-auto">{layout}</div>;
+}

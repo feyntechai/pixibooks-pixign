@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+
+@font-face { font-family: 'AboveTheBeyond';   src: url('/fonts/Above the Beyond Script.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'AbrilFatface';     src: url('/fonts/AbrilFatface-Regular.ttf') format('truetype');     font-display: swap; }
+@font-face { font-family: 'AhSing';           src: url('/fonts/ahsing-regular.otf') format('opentype');           font-display: swap; }
+@font-face { font-family: 'Amoresa';          src: url('/fonts/Amoresa.ttf') format('truetype');                  font-display: swap; }
+@font-face { font-family: 'AprilaExtraBold';  src: url('/fonts/Aprila-ExtraBold.otf') format('opentype');         font-display: swap; }
+@font-face { font-family: 'AprilaSemiBold';   src: url('/fonts/Aprila-SemiBold.otf') format('opentype');          font-display: swap; }
+@font-face { font-family: 'Chewy';            src: url('/fonts/Chewy-Regular.ttf') format('truetype');            font-display: swap; }
+@font-face { font-family: 'GillSansUltra';    src: url('/fonts/GillSansStdUltraBoldCond.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'PlaylistCaps';     src: url('/fonts/Playlist Caps.otf') format('opentype');            font-display: swap; }
+@font-face { font-family: 'PlaylistScript';   src: url('/fonts/Playlist Script.otf') format('opentype');          font-display: swap; }
+@font-face { font-family: 'Playwrite';        src: url('/fonts/PlaywriteAUSA-VariableFont_wght.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'StarsLove';        src: url('/fonts/Stars&Love-BottomHeavy.ttf') format('truetype');   font-display: swap; }
+
+.font-above-beyond    { font-family: 'AboveTheBeyond', cursive; }
+.font-abril           { font-family: 'AbrilFatface', serif; }
+.font-ahsing          { font-family: 'AhSing', cursive; }
+.font-amoresa         { font-family: 'Amoresa', cursive; }
+.font-aprila-extrabold { font-family: 'AprilaExtraBold', sans-serif; }
+.font-aprila-semibold  { font-family: 'AprilaSemiBold', sans-serif; }
+.font-chewy           { font-family: 'Chewy', cursive; }
+.font-gillsans        { font-family: 'GillSansUltra', sans-serif; }
+.font-playlist-caps   { font-family: 'PlaylistCaps', cursive; }
+.font-playlist-script { font-family: 'PlaylistScript', cursive; }
+.font-playwrite       { font-family: 'Playwrite', cursive; }
+.font-stars-love      { font-family: 'StarsLove', cursive; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* BRAND PALETTE — STRICT 3 COLORS ONLY */
+    --cream:  30 43% 96%;   /* #F8F3EE — 85% all surfaces      */
+    --brown:   0 17% 20%;   /* #3E2F2F — 10% text/buttons      */
+    --blush:   0 37% 75%;   /* #D8A7A7 —  5% micro accent ONLY */
+
+    /* TYPOGRAPHY TINTS — not brand colors */
+    --text-body-color:  hsl(0 10% 38%);    /* #6B5B5B body copy  */
+    --text-on-dark:     hsl(var(--cream)); /* on brown bg        */
+
+    /* SURFACES */
+    --surface-base:   hsl(var(--cream));
+    --surface-dark:   hsl(var(--brown));
+    --surface-card:   hsl(0 0% 100%);
+    --border-color:   hsl(30 20% 88%);     /* #E8E0D8            */
+
+    /* FONTS */
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans:  'DM Sans', system-ui, sans-serif;
+
+    /* TYPE SCALE — fluid clamp */
+    --text-display: clamp(2.5rem, 6vw, 4.5rem);   /* 40→72px */
+    --text-h1:      clamp(2rem,   4vw, 3rem);      /* 32→48px */
+    --text-h2:      clamp(1.5rem, 3vw, 2.25rem);   /* 24→36px */
+    --text-h3:      clamp(1.1rem, 2vw, 1.5rem);    /* 18→24px */
+    --text-body:    1rem;                           /* 16px    */
+    --text-sm:      0.875rem;                       /* 14px    */
+    --text-label:   0.6875rem;                      /* 11px    */
+
+    /* LINE HEIGHT */
+    --leading-tight:  1.15;
+    --leading-normal: 1.6;    /* Rashi spec */
+    --leading-loose:  1.8;
+
+    /* LETTER SPACING */
+    --tracking-tight:   -0.02em;
+    --tracking-wide:     0.08em;
+    --tracking-widest:   0.15em;
+
+    /* SPACING — 8pt grid */
+    --sp-1: 0.25rem;   --sp-2: 0.5rem;    --sp-3: 0.75rem;
+    --sp-4: 1rem;      --sp-6: 1.5rem;    --sp-8: 2rem;
+    --sp-12: 3rem;     --sp-16: 4rem;     --sp-24: 6rem;
+
+    /* LAYOUT */
+    --section-py:    clamp(4rem, 8vw, 6rem);
+    --container-max: 72rem;
+    --container-px:  clamp(1rem, 5vw, 1.5rem);
+
+    /* RADIUS */
+    --radius:      12px;
+    --radius-none: 0px;
+    --radius-sm:   var(--radius);
+    --radius-pill: 999px;
+
+    /* SHADOWS */
+    --shadow-book: 0 8px 40px hsl(var(--brown) / 0.10);
+    --shadow-card: 0 2px 12px hsl(var(--brown) / 0.06);
+
+    /* TRANSITIONS */
+    --ease-default: 0.2s ease;
+    --ease-enter:   0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Z-INDEX */
+    --z-navbar: 200;  --z-modal: 300;  --z-toast: 400;
+  }
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body { background: var(--surface-base); color: hsl(var(--brown)); font-family: var(--font-sans); font-size: var(--text-body); line-height: var(--leading-normal); }
+  h1, h2, h3, h4 { font-family: var(--font-serif); line-height: var(--leading-tight); color: hsl(var(--brown)); letter-spacing: var(--tracking-tight); }
+  p { color: var(--text-body-color); line-height: var(--leading-normal); }
+  em { font-style: italic; color: hsl(var(--blush)); font-family: var(--font-serif); }
+
+  /* Custom scrollbar — brand brown */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--brown)); /* Solid color by default */
+    border-radius: 999px;
+    border: 2px solid transparent; /* Padding effect */
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--brown)); /* Full opacity on hover */
+  }
+
+  /* Firefox support */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--brown)) transparent;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+}

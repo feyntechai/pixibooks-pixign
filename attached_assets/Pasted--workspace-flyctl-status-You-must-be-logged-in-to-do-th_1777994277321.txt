@@ -1,0 +1,34 @@
+~/workspace$ flyctl status
+? You must be logged in to do this. Would you like to sign in? Yes
+Opening https://fly.io/app/auth/cli/6e6977727372743378366832737868726266656a6a6d6f6672366f7567336561 ...
+
+Waiting for session... Done
+successfully logged in as pixibooks@pixign.in
+App
+  Name     = pixibooks-pixign                                        
+  Owner    = personal                                                
+  Hostname = pixibooks-pixign.fly.dev                                
+  Image    = pixibooks-pixign:deployment-01KQMG3P5SS3EZ48REMEKJJQVZ  
+
+Machines
+PROCESS ID              VERSION REGION  STATE   ROLE    CHECKS              LAST UPDATED         
+app     82d331b7092508  14      bom     stopped         1 total, 1 warning  2026-05-02T14:07:58Z
+app     874de2c03141e8  14      bom     stopped         1 total, 1 warning  2026-05-02T14:07:59Z
+app     891245f6ed97d8  14      bom     started         1 total, 1 passing  2026-05-02T14:08:07Z
+
+~/workspace$ fly machine list
+fly scale show
+3 machines have been retrieved from app pixibooks-pixign.
+View them in the UI here (​https://fly.io/apps/pixibooks-pixign/machines/)
+
+pixibooks-pixign
+ID              NAME                STATE   CHECKS  REGION  ROLE    IMAGE                                                     IP ADDRESS                          VOLUME  CREATED               LAST UPDATED            PROCESS GROUP   SIZE                 
+82d331b7092508  empty-shape-7914    stopped 0/1     bom             pixibooks-pixign:deployment-01KQMG3P5SS3EZ48REMEKJJQVZ    fdaa:70:b313:a7b:176:fe1b:243e:2            2026-04-27T13:39:18Z  2026-05-02T14:07:58Z    app             shared-cpu-1x:1024MB
+891245f6ed97d8  spring-shadow-6368  started 1/1     bom             pixibooks-pixign:deployment-01KQMG3P5SS3EZ48REMEKJJQVZ    fdaa:70:b313:a7b:177:c196:eab6:2            2026-04-27T14:17:24Z  2026-05-02T14:08:07Z    app             shared-cpu-1x:1024MB
+874de2c03141e8  restless-paper-4137 stopped 0/1     bom             pixibooks-pixign:deployment-01KQMG3P5SS3EZ48REMEKJJQVZ    fdaa:70:b313:a7b:178:e9a3:d481:2            2026-04-27T13:39:45Z  2026-05-02T14:07:59Z    app             shared-cpu-1x:1024MB
+
+VM Resources for app: pixibooks-pixign
+
+Groups
+NAME    COUNT   KIND    CPUS    MEMORY  REGIONS 
+app     3       shared  1       1024 MB bom(3) 

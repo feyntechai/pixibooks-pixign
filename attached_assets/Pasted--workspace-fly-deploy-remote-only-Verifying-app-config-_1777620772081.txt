@@ -1,0 +1,108 @@
+~/workspace$ fly deploy --remote-only
+==> Verifying app config
+Validating /home/runner/workspace/fly.toml
+✓ Configuration is valid
+--> Verified app config
+==> Building image
+==> Building image with Depot
+--> build:  (​)
+[+] Building 105.9s (21/21) FINISHED                                                      
+ => [internal] load build definition from Dockerfile                                 1.1s
+ => => transferring dockerfile: 2.29kB                                               1.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1.7          0.2s
+ => CACHED docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb72  0.0s
+ => => resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f28136  0.0s
+ => [internal] load metadata for docker.io/library/node:20-bookworm-slim             0.2s
+ => [internal] load .dockerignore                                                    1.1s
+ => => transferring context: 448B                                                    1.0s
+ => [builder 1/7] FROM docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d  0.0s
+ => => resolve docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d5ea95836  0.0s
+ => [internal] load build context                                                    6.6s
+ => => transferring context: 11.42MB                                                 6.5s
+ => CACHED [builder 2/7] WORKDIR /app                                                0.0s
+ => CACHED [builder 3/7] RUN apt-get update && apt-get install -y --no-install-reco  0.0s
+ => CACHED [builder 4/7] COPY package.json package-lock.json ./                      0.0s
+ => CACHED [builder 5/7] RUN npm ci --prefer-offline --no-audit                      0.0s
+ => [builder 6/7] COPY . .                                                           8.1s
+ => [builder 7/7] RUN npx next build --no-lint                                      66.0s
+ => CACHED [runtime 3/9] RUN useradd --system --create-home --shell /usr/sbin/nolog  0.0s 
+ => [runtime 4/9] COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone .  4.1s 
+ => [runtime 5/9] COPY --from=builder --chown=nextjs:nextjs /app/.next/static     .  0.1s 
+ => [runtime 6/9] COPY --from=builder --chown=nextjs:nextjs /app/public           .  3.2s 
+ => [runtime 7/9] COPY --from=builder --chown=nextjs:nextjs /app/covers           .  0.1s 
+ => [runtime 8/9] COPY --from=builder --chown=nextjs:nextjs /app/output           .  0.2s 
+ => [runtime 9/9] COPY --from=builder --chown=nextjs:nextjs /app/testimages       .  0.2s
+ => ERROR exporting to image                                                        11.7s
+ => => exporting layers                                                              7.2s
+ => => exporting manifest sha256:a0a5de05172951a481d4fceaaadf17cb41cd1a4d44e062058d  0.0s
+ => => exporting config sha256:82e92be0ba4169870e8cc43ef77da6171299cc51c12d80c519e6  0.0s
+ => => pushing layers for registry.fly.io/pixibooks-pixign:deployment-01KQH73D9ZNYY  4.5s
+ => => pushing layer sha256:eb8f442d62cef3a0fe1d66e2bd768559a53a53b345330bc7522142c  2.8s
+ => => pushing layer sha256:61b3383c8ab4218e979afc65f6d2511506332ce5f7f70bebc7d8a05  4.5s
+ => => pushing layer sha256:c02bb92f78b97b8ff286e5a16ed1e07ab1a3fab18b471ca89e4b066  3.5s
+ => => pushing layer sha256:a901203041fa988923e32a8a0bb1c0a350a5d2737df691fe56b08e6  4.2s
+ => => pushing layer sha256:e54aec64c365815cd7b91e718f00ac6e625562b1de09036b3861462  4.5s
+ => => pushing layer sha256:b4089cb1d53ca6e8badb94279f9f13882e3bc6b29c1fa2ebfb8ae32  0.7s
+ => => pushing layer sha256:ff86ea2e5edce334d19a34fbc65d1a511aa1fc823dba1110422f991  1.0s
+ => => pushing layer sha256:82e92be0ba4169870e8cc43ef77da6171299cc51c12d80c519e69da  1.4s
+ => => pushing layer sha256:c85d79623a5b9dabea5c069369f6c7a39ae28d0aa427fb5a1239b60  1.7s
+ => => pushing layer sha256:dddf1e4b9d40d393425e197a9af0163670e28fa93746d5e0cfe77d7  2.1s
+ => => pushing layer sha256:0b53087b4d252df6914811d3333f92de968d2e13372387e432c3a64  0.4s
+ => => pushing layer sha256:804d4d68057cbb26cbcde9a735148ebc6589911bad32cf9dbddb5b0  3.8s
+ => => pushing layer sha256:64cfb949317c9824fd081d55c59a7225bfe1f650c6395ba42d7ed0c  3.1s
+ => => pushing layer sha256:3c02fd806613748139b8b8a14a69ae3518a1b0e863c57c35aada3b9  2.4s
+------
+ > exporting to image:
+------
+==> Building image
+==> Building image with Depot
+--> build:  (​)
+[+] Building 9.4s (20/21)                                                                 
+ => [internal] load build definition from Dockerfile                                 1.1s
+ => => transferring dockerfile: 2.29kB                                               1.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1.7          0.2s
+ => CACHED docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb72  0.0s
+ => => resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f28136  0.0s
+ => [internal] load metadata for docker.io/library/node:20-bookworm-slim             0.2s
+ => [internal] load .dockerignore                                                    1.1s
+ => => transferring context: 448B                                                    1.1s
+ => [builder 1/7] FROM docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d  0.0s
+ => => resolve docker.io/library/node:20-bookworm-slim@sha256:2cf067cfed83d5ea95836  0.0s
+ => [internal] load build context                                                    6.7s
+ => => transferring context: 140.76kB                                                1.8s
+ => CACHED [builder 2/7] WORKDIR /app                                                0.0s
+ => CACHED [runtime 3/9] RUN useradd --system --create-home --shell /usr/sbin/nolog  0.0s
+ => CACHED [builder 3/7] RUN apt-get update && apt-get install -y --no-install-reco  0.0s
+ => CACHED [builder 4/7] COPY package.json package-lock.json ./                      0.0s
+ => CACHED [builder 5/7] RUN npm ci --prefer-offline --no-audit                      0.0s
+ => CACHED [builder 6/7] COPY . .                                                    0.0s
+ => CACHED [builder 7/7] RUN npx next build --no-lint                                0.0s
+ => CACHED [runtime 4/9] COPY --from=builder --chown=nextjs:nextjs /app/.next/stand  0.0s
+ => CACHED [runtime 5/9] COPY --from=builder --chown=nextjs:nextjs /app/.next/stati  0.0s
+ => CACHED [runtime 6/9] COPY --from=builder --chown=nextjs:nextjs /app/public       0.0s
+ => CACHED [runtime 7/9] COPY --from=builder --chown=nextjs:nextjs /app/covers       0.0s
+ => CACHED [runtime 8/9] COPY --from=builder --chown=nextjs:nextjs /app/output       0.0s
+ => CACHED [runtime 9/9] COPY --from=builder --chown=nextjs:nextjs /app/testimages   0.0s
+ => ERROR exporting to image                                                         4.5s
+ => => exporting layers                                                              0.0s
+ => => exporting manifest sha256:a0a5de05172951a481d4fceaaadf17cb41cd1a4d44e062058d  0.0s
+ => => exporting config sha256:82e92be0ba4169870e8cc43ef77da6171299cc51c12d80c519e6  0.0s
+ => => pushing layers for registry.fly.io/pixibooks-pixign:deployment-01KQH77CA8RMY  4.5s
+ => => pushing layer sha256:eb8f442d62cef3a0fe1d66e2bd768559a53a53b345330bc7522142c  4.5s
+ => => pushing layer sha256:e54aec64c365815cd7b91e718f00ac6e625562b1de09036b3861462  2.8s
+ => => pushing layer sha256:dddf1e4b9d40d393425e197a9af0163670e28fa93746d5e0cfe77d7  2.4s
+ => => pushing layer sha256:804d4d68057cbb26cbcde9a735148ebc6589911bad32cf9dbddb5b0  1.4s
+ => => pushing layer sha256:82e92be0ba4169870e8cc43ef77da6171299cc51c12d80c519e69da  3.8s
+ => => pushing layer sha256:3c02fd806613748139b8b8a14a69ae3518a1b0e863c57c35aada3b9  4.5s
+ => => pushing layer sha256:b4089cb1d53ca6e8badb94279f9f13882e3bc6b29c1fa2ebfb8ae32  1.1s
+ => => pushing layer sha256:c85d79623a5b9dabea5c069369f6c7a39ae28d0aa427fb5a1239b60  3.5s
+ => => pushing layer sha256:64cfb949317c9824fd081d55c59a7225bfe1f650c6395ba42d7ed0c  3.1s
+ => => pushing layer sha256:ff86ea2e5edce334d19a34fbc65d1a511aa1fc823dba1110422f991  2.1s
+ => => pushing layer sha256:61b3383c8ab4218e979afc65f6d2511506332ce5f7f70bebc7d8a05  4.2s
+ => => pushing layer sha256:0b53087b4d252df6914811d3333f92de968d2e13372387e432c3a64  0.4s
+ => => pushing layer sha256:c02bb92f78b97b8ff286e5a16ed1e07ab1a3fab18b471ca89e4b066  1.8s
+ => => pushing layer sha256:a901203041fa988923e32a8a0bb1c0a350a5d2737df691fe56b08e6  0.7s
+------
+ > exporting to image:
+------
+Error: failed to fetch an image or build from source: error building: failed to solve: failed to push registry.fly.io/pixibooks-pixign:deployment-01KQH77CA8RMYZY4FESGXYMDJE: unexpected status from HEAD request to http://_api.internal:5000/v2/pixibooks-pixign/blobs/sha256:0b53087b4d252df6914811d3333f92de968d2e13372387e432c3a640ad96134b?ns=registry.fly.io: 401 Unauthorized

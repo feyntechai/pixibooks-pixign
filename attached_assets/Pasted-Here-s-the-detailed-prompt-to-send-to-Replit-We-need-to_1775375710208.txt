@@ -1,0 +1,96 @@
+Here's the detailed prompt to send to Replit:
+
+***
+
+**We need to build the complete order fulfillment pipeline for PixiBooks. Here is everything that needs to be set up:**
+
+***
+
+**1. Save Original Uploaded Images to Google Drive**
+
+When a user uploads photos in the studio, the original full-resolution images should be saved immediately to Google Drive (not just used temporarily in the browser). Each session/order should have its own folder created automatically in Drive named by a unique order ID (e.g. `ORD-001 — Mehndi — The Story`).
+
+Use a Google Service Account to authenticate with the Drive API. The service account credentials (JSON key file) will be provided. The target Drive folder ID will also be provided.
+
+***
+
+**2. Generate a Print-Ready PDF on Checkout**
+
+When the user clicks Place Order and payment is confirmed, the backend should generate a high-resolution print-ready PDF of the book with the following specs:
+- **300 DPI** resolution
+- **CMYK color profile**
+- **3mm bleed on all edges** beyond the trim line
+- **Fonts embedded**
+- Use **Puppeteer** to render the book layout (since it's already rendered in the browser, Puppeteer can capture it at high resolution page by page)
+- The PDF should be generated server-side, not in the browser
+
+Once generated, upload the PDF to the same Google Drive folder as the customer's uploaded images for that order.
+
+***
+
+**3. Log Order Data to Google Sheets**
+
+Every time an order is successfully placed and payment confirmed, automatically add a new row to a Google Sheet with the following columns:
+
+- Order ID
+- Customer Name
+- Customer Phone
+- Customer Email
+- Book Category (e.g. Wedding)
+- Function (e.g. Mehndi) — if applicable
+- Book Size (Keepsake / Story / Journey)
+- Page Count
+- Total Amount (Rs.)
+- Payment Status (Confirmed / Pending / Failed)
+- Razorpay Payment ID
+- Order Timestamp
+- Google Drive Folder Link (direct link to that order's folder)
+
+Use the same Google Service Account to write to the Sheet. The Sheet ID will be provided.
+
+***
+
+**4. Razorpay Payment Integration**
+
+Integrate Razorpay payment gateway directly into the PixiBooks checkout flow:
+- On Place Order click, create a Razorpay order on the backend using the Razorpay Key ID and Key Secret (will be provided)
+- Open the Razorpay payment modal on the frontend with the exact order amount calculated in the checkout box
+- On successful payment, capture the Razorpay Payment ID and trigger the PDF generation + Drive upload + Sheets logging pipeline
+- On payment failure, show an appropriate error and do not log or save anything
+- Store Razorpay Key ID and Key Secret securely as environment variables, never exposed on the frontend
+
+***
+
+**5. Order Confirmation Email**
+
+After successful payment, send an automated order confirmation email to the customer with:
+- Order ID
+- Summary of what they ordered (book type, size, function, page count)
+- Total amount paid
+- A note that their book is being prepared and will be delivered within X days
+
+Use any reliable email service (Resend, Nodemailer with Gmail, or SendGrid — pick whichever integrates easiest with the current stack).
+
+***
+
+**6. Environment Variables Needed**
+
+The following will be provided as environment variables — build the integration assuming these will exist:
+- `GOOGLE_SERVICE_ACCOUNT_JSON` — the service account credentials
+- `GOOGLE_DRIVE_FOLDER_ID` — the root Drive folder to create order subfolders in
+- `GOOGLE_SHEET_ID` — the Sheet to log orders to
+- `RAZORPAY_KEY_ID`
+- `RAZORPAY_KEY_SECRET`
+- `EMAIL_FROM` and any email service API key
+
+***
+
+**Important notes:**
+- All sensitive keys must be in environment variables only, never hardcoded
+- The PDF generation and Drive upload can happen asynchronously after payment confirmation — the user just sees a success screen, they don't need to wait for the PDF
+- Make sure the original uploaded images are stored at full resolution, not the compressed browser preview versions
+- Test the full flow end to end: upload photos → design book → checkout → payment → PDF generated → saved to Drive → Sheet updated → confirmation email sent
+
+***
+
+Paste that into Replit and it should cover everything end to end. Once they implement, share the service account email with me and I'll walk you through the Google Cloud setup.

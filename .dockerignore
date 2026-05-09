@@ -1,0 +1,22 @@
+node_modules
+.next
+.git
+.env*
+!.env.example
+*.log
+.DS_Store
+.vscode
+.idea
+.agents
+.claude
+drizzle/_pixibooks_migrations.json
+scripts/verify-*.mts
+scripts/verify-*.mjs
+replit.md
+buildplan.txt
+content.txt
+MIGRATION_PLAN.md
+README.md
+# testimages — kept in image so /api/dev-images can serve them in deployed builds.
+# But the local-only backup of uncompressed originals is excluded.
+testimages/_originals/
